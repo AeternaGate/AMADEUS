@@ -3,6 +3,8 @@ resolver = "2"
 members = [
     "crates/amadeus-ipc",
     "crates/amadeus-storage",
+    "crates/amadeus-providers",
+    "crates/amadeus-core",
     "crates/amadeus-daemon",
 ]
 
@@ -41,3 +43,7 @@ tokio-util = "0.7"
 futures-util = "0.3.34"
 http = "1.5"
 clap = { version = "4.6", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+tokio-stream = "0.1"
+eventsource-stream = "0.2"
+bytes = "1"

@@ -1,0 +1,22 @@
+[package]
+name = "amadeus-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+amadeus-ipc = { path = "../amadeus-ipc" }
+amadeus-storage = { path = "../amadeus-storage" }
+amadeus-providers = { path = "../amadeus-providers" }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }

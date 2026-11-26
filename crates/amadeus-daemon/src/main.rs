@@ -2,9 +2,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use amadeus_daemon::{
-    DaemonConfig, DaemonError, DaemonServer, PlaceholderBackend, ShutdownReason,
-};
+use amadeus_core::CoreBackend;
+use amadeus_daemon::{DaemonConfig, DaemonError, DaemonServer, ShutdownReason};
 use amadeus_storage::{
     AmadeusConfig, HomeResolution, Language, ProfilePaths, SecretRegistry, SecretsConfig,
     SessionStore, init_logging, init_profile_tree, resolve_amadeus_home,
@@ -57,8 +56,20 @@ async fn run() -> Result<ShutdownReason, DaemonError> {
         AmadeusConfig::new_default(Language::En, "Amadeus")
     };
 
+    let secrets = if paths.secrets_toml().exists() {
+        match SecretsConfig::load(&paths.secrets_toml()) {
+            Ok(s) => s,
+            Err(err) => {
+                tracing::warn!(error = %err, "failed to load secrets.toml");
+                SecretsConfig::default()
+            }
+        }
+    } else {
+        SecretsConfig::default()
+    };
+
     let session = SessionStore::open(paths.current_jsonl())?;
-    let backend = Arc::new(PlaceholderBackend::new(paths.clone(), session, config));
+    let backend = Arc::new(CoreBackend::new(paths.clone(), session, config, secrets)?);
 
     let paths_for_reload = paths.clone();
     let registry_for_reload = registry.clone();

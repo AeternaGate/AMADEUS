@@ -800,7 +800,10 @@ async fn process_client_text(
             &env.request_id,
             Channel::System,
             "unsupported_channel",
-            &format!("channel '{}' is not active in Stage 1", env.channel.as_str()),
+            &format!(
+                "channel '{}' is not active in Stage 1",
+                env.channel.as_str()
+            ),
         )
         .await;
         return;
@@ -836,7 +839,10 @@ async fn process_client_text(
             }
         }
         IpcEvent::ChatSend(payload) => {
-            match state.queue.enqueue(env.request_id.clone(), env.channel, payload.text) {
+            match state
+                .queue
+                .enqueue(env.request_id.clone(), env.channel, payload.text)
+            {
                 EnqueueStatus::Queued => {}
                 EnqueueStatus::Full => {
                     send_direct_error(
@@ -909,10 +915,7 @@ async fn process_client_text(
                 &env.request_id,
                 env.channel,
                 "invalid_client_event",
-                &format!(
-                    "event '{}' is server-to-client only",
-                    event.event_type()
-                ),
+                &format!("event '{}' is server-to-client only", event.event_type()),
             )
             .await;
         }

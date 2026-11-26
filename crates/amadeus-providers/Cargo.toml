@@ -1,0 +1,23 @@
+[package]
+name = "amadeus-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+amadeus-ipc = { path = "../amadeus-ipc" }
+amadeus-storage = { path = "../amadeus-storage" }
+bytes = { workspace = true }
+eventsource-stream = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

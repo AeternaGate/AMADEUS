@@ -6,6 +6,7 @@ use tokio_tungstenite::tungstenite::handshake::server::{Request, Response as WsR
 
 use amadeus_ipc::{AuthReject, validate_upgrade_headers};
 
+#[allow(clippy::result_large_err)]
 pub async fn accept_authenticated_ws(
     stream: TcpStream,
     expected_token: String,

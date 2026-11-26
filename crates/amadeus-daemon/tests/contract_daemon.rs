@@ -306,12 +306,9 @@ async fn contract_ws_bind_origin_bearer_and_lock_cleanup() {
             tokens_out: 0,
         };
         let backend = Arc::new(StaticMockBackend::with_messages(vec![seed_msg.clone()]));
-        let handle = DaemonServer::start(
-            DaemonConfig::new(dir.path(), registry.clone()),
-            backend,
-        )
-        .await
-        .expect("daemon starts");
+        let handle = DaemonServer::start(DaemonConfig::new(dir.path(), registry.clone()), backend)
+            .await
+            .expect("daemon starts");
 
         assert_eq!(handle.addr().ip().to_string(), "127.0.0.1");
         assert!(handle.port() > 0);
@@ -347,7 +344,10 @@ async fn contract_ws_bind_origin_bearer_and_lock_cleanup() {
         }
 
         // 2. Missing or wrong Bearer (without Origin) -> 401 Unauthorized.
-        for bad_auth in [None, Some("Bearer 0000000000000000000000000000000000000000000000000000000000000000")] {
+        for bad_auth in [
+            None,
+            Some("Bearer 0000000000000000000000000000000000000000000000000000000000000000"),
+        ] {
             let err = tokio_tungstenite::connect_async(ws_request(handle.port(), bad_auth, None))
                 .await
                 .expect_err("missing/invalid Bearer must be rejected");
@@ -358,13 +358,10 @@ async fn contract_ws_bind_origin_bearer_and_lock_cleanup() {
         }
 
         // 3. Valid Bearer without Origin -> connects and receives session.snapshot.
-        let (mut ws, _) = tokio_tungstenite::connect_async(ws_request(
-            handle.port(),
-            Some(&auth_hdr),
-            None,
-        ))
-        .await
-        .expect("valid bearer connects");
+        let (mut ws, _) =
+            tokio_tungstenite::connect_async(ws_request(handle.port(), Some(&auth_hdr), None))
+                .await
+                .expect("valid bearer connects");
 
         let snap_env = recv_envelope(&mut ws).await;
         match snap_env.decode_event().unwrap() {
@@ -397,7 +394,10 @@ async fn contract_ws_bind_origin_bearer_and_lock_cleanup() {
             .await
             .unwrap();
         let err_env = recv_envelope(&mut ws).await;
-        assert!(matches!(err_env.decode_event().unwrap(), IpcEvent::SystemError(_)));
+        assert!(matches!(
+            err_env.decode_event().unwrap(),
+            IpcEvent::SystemError(_)
+        ));
 
         let voice_ping = IpcEnvelope::new(
             "req_voice_1",
@@ -492,7 +492,8 @@ async fn contract_startup_race_lock_and_pid_liveness() {
         tokio::spawn(async move {
             let backend = Arc::new(StaticMockBackend::with_messages(Vec::new()));
             let res =
-                DaemonServer::start(DaemonConfig::new(home_b, SecretRegistry::new()), backend).await;
+                DaemonServer::start(DaemonConfig::new(home_b, SecretRegistry::new()), backend)
+                    .await;
             let _ = done_tx.send(res);
         });
         drop(guard);
@@ -649,9 +650,11 @@ async fn contract_broadcast_queue_cancel_and_restart_recovery() {
             &IpcEvent::SystemRestart(Default::default()),
         )
         .unwrap();
-        ws1.send(WsMessage::Text(restart_req.to_json_string().unwrap().into()))
-            .await
-            .unwrap();
+        ws1.send(WsMessage::Text(
+            restart_req.to_json_string().unwrap().into(),
+        ))
+        .await
+        .unwrap();
 
         for ws in [&mut ws1, &mut ws2] {
             let env = recv_envelope(ws).await;

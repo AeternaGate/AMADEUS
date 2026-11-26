@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+amadeus-core = { path = "../amadeus-core" }
 amadeus-ipc = { path = "../amadeus-ipc" }
 amadeus-storage = { path = "../amadeus-storage" }
 tokio = { workspace = true }

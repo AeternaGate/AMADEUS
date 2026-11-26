@@ -1,0 +1,22 @@
+# Build outputs
+target/
+
+# Local runtime profile & user data
+amadeus-home/
+
+# Secrets
+secrets.toml
+**/secrets.toml
+
+# Daemon runtime lock files (never ignore Cargo.lock)
+runtime/*.lock
+**/runtime/*.lock
+daemon.lock
+**/daemon.lock
+daemon.start.lock
+**/daemon.start.lock
+
+# Logs, atomic write temp files, and OS metadata
+*.log
+*.tmp.*
+.DS_Store

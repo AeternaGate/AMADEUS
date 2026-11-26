@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive_ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive_ext: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Verify workspace tests before packaging
+        run: cargo test --workspace
+
+      - name: Build release binaries
+        run: cargo build --release --bins --workspace --target ${{ matrix.target }}
+
+      - name: Package Linux archive and SHA-256
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          mkdir -p dist/stage
+          cp "target/${{ matrix.target }}/release/amadeus" dist/stage/amadeus
+          cp "target/${{ matrix.target }}/release/amadeus-daemon" dist/stage/amadeus-daemon
+          cp LICENSE README.md dist/stage/
+          ARCHIVE="amadeus-${{ matrix.target }}.tar.gz"
+          tar -C dist/stage -czf "dist/${ARCHIVE}" amadeus amadeus-daemon LICENSE README.md
+          (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+
+      - name: Package Windows archive and SHA-256
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/amadeus.exe" dist/stage/
+          Copy-Item "target/${{ matrix.target }}/release/amadeus-daemon.exe" dist/stage/
+          Copy-Item LICENSE, README.md dist/stage/
+          $Archive = "amadeus-${{ matrix.target }}.zip"
+          Compress-Archive -Path dist/stage/* -DestinationPath "dist/$Archive" -Force
+          $Hash = (Get-FileHash -Path "dist/$Archive" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("dist/$Archive.sha256", "$Hash  $Archive`n", [System.Text.UTF8Encoding]::new($false))
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: release-*
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*

@@ -55,19 +55,19 @@ echo "Downloading AMADEUS (${TARGET}) from ${BASE_URL}..."
 curl -fsSL "${BASE_URL}/${ARCHIVE}" -o "${TMP_DIR}/${ARCHIVE}"
 curl -fsSL "${BASE_URL}/${ARCHIVE}.sha256" -o "${TMP_DIR}/${ARCHIVE}.sha256"
 
-EXPECTED_SHA="$(awk '{print $1}' "${TMP_DIR}/${ARCHIVE}.sha256")"
-ACTUAL_SHA="$(compute_sha256 "${TMP_DIR}/${ARCHIVE}")"
+EXPECTED_SHA="$(awk '{print $1}' "${TMP_DIR}/${ARCHIVE}.sha256" | tr '[:upper:]' '[:lower:]')"
+ACTUAL_SHA="$(compute_sha256 "${TMP_DIR}/${ARCHIVE}" | tr '[:upper:]' '[:lower:]')"
 if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
     echo "error: SHA-256 mismatch (expected ${EXPECTED_SHA}, got ${ACTUAL_SHA})" >&2
     exit 1
 fi
 echo "Verified SHA-256: ${ACTUAL_SHA}"
 
-mkdir -p "$BIN_DIR" "$CONFIG_POINTER_DIR"
-tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "$TMP_DIR"
+mkdir -p "$BIN_DIR" "$CONFIG_POINTER_DIR" "${TMP_DIR}/extract"
+tar -xzf "${TMP_DIR}/${ARCHIVE}" -C "${TMP_DIR}/extract"
 
-install -m 0755 "${TMP_DIR}/amadeus" "${BIN_DIR}/amadeus"
-install -m 0755 "${TMP_DIR}/amadeus-daemon" "${BIN_DIR}/amadeus-daemon"
+install -m 0755 "${TMP_DIR}/extract/amadeus" "${BIN_DIR}/amadeus"
+install -m 0755 "${TMP_DIR}/extract/amadeus-daemon" "${BIN_DIR}/amadeus-daemon"
 
 if [ ! -f "${CONFIG_POINTER_DIR}/home.path" ]; then
     printf '%s\n' "$HOME_DIR" > "${CONFIG_POINTER_DIR}/home.path"

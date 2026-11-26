@@ -21,3 +21,7 @@ daemon.start.lock
 *.log.*
 *.tmp.*
 .DS_Store
+
+# Local scratch/resource directories (never commit if placed inside repo)
+resources/
+test/

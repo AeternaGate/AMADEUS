@@ -6,6 +6,7 @@ members = [
     "crates/amadeus-providers",
     "crates/amadeus-core",
     "crates/amadeus-daemon",
+    "crates/amadeus-tui",
 ]
 
 [workspace.package]
@@ -47,3 +48,5 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "str
 tokio-stream = "0.1"
 eventsource-stream = "0.2"
 bytes = "1"
+ratatui = "0.29"
+crossterm = { version = "0.28", features = ["event-stream"] }

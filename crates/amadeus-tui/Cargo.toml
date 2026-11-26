@@ -1,0 +1,30 @@
+[package]
+name = "amadeus-tui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "amadeus"
+path = "src/main.rs"
+
+[dependencies]
+amadeus-ipc = { path = "../amadeus-ipc" }
+amadeus-storage = { path = "../amadeus-storage" }
+amadeus-providers = { path = "../amadeus-providers" }
+chrono = { workspace = true }
+clap = { workspace = true }
+crossterm = { workspace = true }
+futures-util = { workspace = true }
+http = { workspace = true }
+ratatui = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

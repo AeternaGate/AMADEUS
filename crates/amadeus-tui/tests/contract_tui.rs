@@ -105,11 +105,11 @@ fn contract_wizard_non_tty_6_steps_saves_config_secrets_and_pointer() {
     // 1. Language: "en"
     // 2. Home path: custom home_target
     // 3. Assistant name: "Kurisu"
-    // 4. API key: "sk-or-v1-secret-wizard-key" + model: "openrouter/free"
+    // 4. Provider profile: "openrouter_free" + API key: "sk-or-v1-secret-wizard-key" + model: "openrouter/free"
     // 5. Palette: "amber" + Preset: "deep"
     // 6. Confirm: "y"
     let script = format!(
-        "en\n{}\nKurisu\nsk-or-v1-secret-wizard-key\nopenrouter/free\namber\ndeep\ny\n",
+        "en\n{}\nKurisu\nopenrouter_free\nsk-or-v1-secret-wizard-key\nopenrouter/free\namber\ndeep\ny\n",
         home_target.display()
     );
     let mut input = Cursor::new(script.into_bytes());
@@ -153,6 +153,49 @@ fn contract_wizard_non_tty_6_steps_saves_config_secrets_and_pointer() {
     // Pointer file must contain the chosen home path.
     let saved_ptr = std::fs::read_to_string(&pointer_file).unwrap();
     assert!(saved_ptr.trim().ends_with("my-amadeus-home"));
+
+    // Custom provider wizard + SettingsModalState custom_endpoint/roles round-trip
+    let custom_dir = dir.path().join("custom-amadeus-home");
+    let custom_ptr = dir.path().join("pointer-custom").join("home.path");
+    let custom_script = format!(
+        "ru\n{}\nAmadeus\ncustom\nhttps://custom.llm.local/v1\nsk-cust-wizard-999\nmy-custom-7b\ncrimson\nbalanced\ny\n",
+        custom_dir.display()
+    );
+    let mut custom_in = Cursor::new(custom_script.into_bytes());
+    let mut custom_out = Vec::new();
+    let custom_res = run_wizard_with_io(
+        &mut custom_in,
+        &mut custom_out,
+        WizardRunnerOptions {
+            suggested_home: custom_dir.clone(),
+            pointer_file: custom_ptr,
+            openrouter_endpoint: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(custom_res.config.providers.active_profile, "custom");
+    assert_eq!(
+        custom_res.config.providers.custom_endpoint,
+        "https://custom.llm.local/v1"
+    );
+    assert_eq!(custom_res.secrets.keys.custom_api, "sk-cust-wizard-999");
+    assert!(!String::from_utf8_lossy(&custom_out).contains("sk-cust-wizard-999"));
+
+    let mut cfg = custom_res.config;
+    let mut app = AppState::new(cfg.clone());
+    app.settings.selected_field = 4;
+    app.settings.cycle_selected(true); // custom -> local
+    assert_eq!(app.settings.active_profile, "local");
+    app.settings.fast_model = "fast-model-a".to_string();
+    app.settings.strong_model = "strong-model-b".to_string();
+    app.settings.custom_endpoint = "https://override.example/v1".to_string();
+    app.settings.local_model = "qwen2.5:7b".to_string();
+    app.settings.apply_to_config(&mut cfg);
+    assert_eq!(cfg.providers.active_profile, "local");
+    assert_eq!(cfg.providers.roles.fast, "fast-model-a");
+    assert_eq!(cfg.providers.roles.strong, "strong-model-b");
+    assert_eq!(cfg.providers.custom_endpoint, "https://override.example/v1");
+    assert_eq!(cfg.providers.local_model, "qwen2.5:7b");
 }
 
 #[tokio::test]

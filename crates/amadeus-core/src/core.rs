@@ -116,10 +116,20 @@ impl CoreBackend {
                 let records = self.session.load_active_session()?;
                 let (tok_in, tok_out) = session_token_totals(&records);
                 let cfg = self.config.read().unwrap_or_else(|p| p.into_inner());
+                let endpoint_note = match cfg.providers.active_profile.as_str() {
+                    "custom" if !cfg.providers.custom_endpoint.trim().is_empty() => {
+                        format!(" ({})", cfg.providers.custom_endpoint)
+                    }
+                    "local" if !cfg.providers.local_endpoint.trim().is_empty() => {
+                        format!(" ({})", cfg.providers.local_endpoint)
+                    }
+                    _ => String::new(),
+                };
                 match lang {
                     Language::Ru => format!(
-                        "Профиль: {} | fast: {} | strong: {} | пресет: {:?} | токены сессии: in={} out={}",
+                        "Профиль: {}{} | fast: {} | strong: {} | пресет: {:?} | токены сессии: in={} out={}",
                         cfg.providers.active_profile,
+                        endpoint_note,
                         cfg.providers.roles.fast,
                         cfg.providers.roles.strong,
                         cfg.limits.preset,
@@ -127,8 +137,9 @@ impl CoreBackend {
                         tok_out
                     ),
                     Language::En => format!(
-                        "Profile: {} | fast: {} | strong: {} | preset: {:?} | session tokens: in={} out={}",
+                        "Profile: {}{} | fast: {} | strong: {} | preset: {:?} | session tokens: in={} out={}",
                         cfg.providers.active_profile,
+                        endpoint_note,
                         cfg.providers.roles.fast,
                         cfg.providers.roles.strong,
                         cfg.limits.preset,

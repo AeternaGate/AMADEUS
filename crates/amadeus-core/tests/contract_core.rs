@@ -308,6 +308,7 @@ async fn contract_core_offline_returns_localized_error() {
         let mut cfg = AmadeusConfig::new_default(Language::Ru, "Amadeus");
         cfg.providers = ProvidersConfig {
             active_profile: "openrouter_free".to_string(),
+            custom_endpoint: String::new(),
             offline_fallback_local: false,
             local_endpoint: String::new(),
             local_model: String::new(),

@@ -435,6 +435,10 @@ impl OpenAiCompatibleClient {
                     .custom_endpoint
                     .as_deref()
                     .filter(|s| !s.trim().is_empty())
+                    .or_else(|| {
+                        let configured = providers.custom_endpoint.trim();
+                        (!configured.is_empty()).then_some(configured)
+                    })
                     .unwrap_or(&endpoints.openrouter_endpoint);
                 let key = (!secrets.keys.custom_api.is_empty())
                     .then_some(secrets.keys.custom_api.as_str());

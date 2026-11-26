@@ -67,48 +67,120 @@ fn run_wizard_core<R: BufRead, W: Write>(
     let assistant_name = prompt_assistant_name(reader, writer, lang)?;
     let mut config = AmadeusConfig::new_default(lang, assistant_name);
 
-    // Step 4: API key (hidden, never echoed) + model selection
-    writeln!(writer, "\n[4/6] {}", tr(lang, TextKey::WizardEnterApiKey))?;
+    // Step 4: Provider profile, API key (hidden, never echoed), endpoint & model selection
+    writeln!(
+        writer,
+        "\n[4/6] {}:",
+        tr(lang, TextKey::WizardSelectProvider)
+    )?;
     write!(writer, "> ")?;
     writer.flush()?;
-    let api_key = if tty_hide_secret {
-        read_hidden_tty(writer)?
-    } else {
-        read_line_trimmed(reader)?
+    let profile_raw = read_line_trimmed(reader)?.to_ascii_lowercase();
+    let profile = match profile_raw.as_str() {
+        "openrouter" => "openrouter",
+        "custom" => "custom",
+        "local" => "local",
+        _ => "openrouter_free",
     };
-    let mut secrets = SecretsConfig {
-        keys: SecretKeys {
+    config.providers.active_profile = profile.to_owned();
+
+    let mut secrets = SecretsConfig::default();
+
+    if profile == "local" {
+        writeln!(
+            writer,
+            "{} [Enter = {}]:",
+            tr(lang, TextKey::WizardEnterLocalEndpoint),
+            config.providers.local_endpoint
+        )?;
+        write!(writer, "> ")?;
+        writer.flush()?;
+        let local_ep = read_line_trimmed(reader)?;
+        if !local_ep.is_empty() {
+            config.providers.local_endpoint = local_ep;
+        }
+
+        writeln!(writer, "{}:", tr(lang, TextKey::WizardEnterLocalModel))?;
+        write!(writer, "> ")?;
+        writer.flush()?;
+        let local_model = read_line_trimmed(reader)?;
+        if !local_model.is_empty() {
+            config.providers.local_model = local_model.clone();
+            config.providers.roles.fast = local_model.clone();
+            config.providers.roles.strong = local_model;
+        }
+    } else if profile == "custom" {
+        writeln!(writer, "{}:", tr(lang, TextKey::WizardEnterCustomEndpoint))?;
+        write!(writer, "> ")?;
+        writer.flush()?;
+        let custom_ep = read_line_trimmed(reader)?;
+        config.providers.custom_endpoint = custom_ep;
+
+        writeln!(writer, "{}", tr(lang, TextKey::WizardEnterApiKey))?;
+        write!(writer, "> ")?;
+        writer.flush()?;
+        let api_key = if tty_hide_secret {
+            read_hidden_tty(writer)?
+        } else {
+            read_line_trimmed(reader)?
+        };
+        secrets.keys = SecretKeys {
+            openrouter: String::new(),
+            custom_api: api_key,
+        };
+
+        let model_prompt = match lang {
+            Language::Ru => "ID модели для custom endpoint: ",
+            Language::En => "Model ID for custom endpoint: ",
+        };
+        write!(writer, "{model_prompt}")?;
+        writer.flush()?;
+        let chosen_model = read_line_trimmed(reader)?;
+        if !chosen_model.is_empty() {
+            config.providers.roles.fast = chosen_model.clone();
+            config.providers.roles.strong = chosen_model;
+        }
+    } else {
+        writeln!(writer, "{}", tr(lang, TextKey::WizardEnterApiKey))?;
+        write!(writer, "> ")?;
+        writer.flush()?;
+        let api_key = if tty_hide_secret {
+            read_hidden_tty(writer)?
+        } else {
+            read_line_trimmed(reader)?
+        };
+        secrets.keys = SecretKeys {
             openrouter: api_key,
             custom_api: String::new(),
-        },
-    };
+        };
 
-    if let Some(ep) = &options.openrouter_endpoint
-        && !secrets.keys.openrouter.is_empty()
-    {
-        try_print_openrouter_models(writer, ep, &secrets.keys.openrouter)?;
-    } else if options.openrouter_endpoint.is_none()
-        && !secrets.keys.openrouter.is_empty()
-        && tty_hide_secret
-    {
-        // Only try live OpenRouter model fetch during interactive TTY runs; non-TTY tests stay offline.
-        try_print_openrouter_models(
-            writer,
-            DEFAULT_OPENROUTER_ENDPOINT,
-            &secrets.keys.openrouter,
-        )?;
-    }
+        if let Some(ep) = &options.openrouter_endpoint
+            && !secrets.keys.openrouter.is_empty()
+        {
+            try_print_openrouter_models(writer, ep, &secrets.keys.openrouter)?;
+        } else if options.openrouter_endpoint.is_none()
+            && !secrets.keys.openrouter.is_empty()
+            && tty_hide_secret
+        {
+            // Only try live OpenRouter model fetch during interactive TTY runs; non-TTY tests stay offline.
+            try_print_openrouter_models(
+                writer,
+                DEFAULT_OPENROUTER_ENDPOINT,
+                &secrets.keys.openrouter,
+            )?;
+        }
 
-    let model_prompt = match lang {
-        Language::Ru => "ID модели (Enter для openrouter/free): ",
-        Language::En => "Model ID (Enter for openrouter/free): ",
-    };
-    write!(writer, "{model_prompt}")?;
-    writer.flush()?;
-    let chosen_model = read_line_trimmed(reader)?;
-    if !chosen_model.is_empty() {
-        config.providers.roles.fast = chosen_model.clone();
-        config.providers.roles.strong = chosen_model;
+        let model_prompt = match lang {
+            Language::Ru => "ID модели (Enter для openrouter/free): ",
+            Language::En => "Model ID (Enter for openrouter/free): ",
+        };
+        write!(writer, "{model_prompt}")?;
+        writer.flush()?;
+        let chosen_model = read_line_trimmed(reader)?;
+        if !chosen_model.is_empty() {
+            config.providers.roles.fast = chosen_model.clone();
+            config.providers.roles.strong = chosen_model;
+        }
     }
 
     // Step 5: Palette + Token limits preset

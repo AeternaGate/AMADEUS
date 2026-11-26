@@ -250,6 +250,7 @@ async fn contract_fallback_on_429_rate_limit() {
         let client = OpenAiCompatibleClient::new().unwrap();
         let providers = ProvidersConfig {
             active_profile: "openrouter_free".to_string(),
+            custom_endpoint: String::new(),
             offline_fallback_local: false,
             local_endpoint: String::new(),
             local_model: String::new(),
@@ -334,6 +335,7 @@ async fn contract_local_offline_fallback_and_localized_unavailable_errors() {
         let client = OpenAiCompatibleClient::new().unwrap();
         let providers_local_ok = ProvidersConfig {
             active_profile: "openrouter_free".to_string(),
+            custom_endpoint: String::new(),
             offline_fallback_local: true,
             local_endpoint: local_endpoint.clone(),
             local_model: String::new(),
@@ -374,6 +376,7 @@ async fn contract_local_offline_fallback_and_localized_unavailable_errors() {
 
         let providers_all_dead = ProvidersConfig {
             active_profile: "openrouter_free".to_string(),
+            custom_endpoint: String::new(),
             offline_fallback_local: true,
             local_endpoint: format!("http://127.0.0.1:{closed_port}/v1"),
             local_model: String::new(),
@@ -436,4 +439,66 @@ async fn contract_local_offline_fallback_and_localized_unavailable_errors() {
     })
     .await
     .expect("test 3 timed out");
+}
+
+#[tokio::test]
+async fn contract_custom_profile_uses_providers_custom_endpoint_and_key() {
+    timeout(TEST_TIMEOUT, async {
+        let (custom_endpoint, recorded) = spawn_mock_http_server(|_| MockResponse::Sse {
+            status: 200,
+            events: vec![
+                r#"{"choices":[{"delta":{"content":"Custom OK"}}],"usage":{"prompt_tokens":4,"completion_tokens":2}}"#.to_string(),
+                "[DONE]".to_string(),
+            ],
+        })
+        .await;
+
+        let client = OpenAiCompatibleClient::new().unwrap();
+        let providers = ProvidersConfig {
+            active_profile: "custom".to_string(),
+            custom_endpoint,
+            offline_fallback_local: false,
+            local_endpoint: String::new(),
+            local_model: String::new(),
+            roles: ProviderRolesConfig {
+                fast: "custom-model-v1".to_string(),
+                strong: "custom-model-v1".to_string(),
+                fallback_chain: vec![],
+            },
+        };
+        let secrets = SecretsConfig {
+            keys: SecretKeys {
+                openrouter: String::new(),
+                custom_api: "sk-custom-token-42".to_string(),
+            },
+        };
+
+        let (tx, _rx) = mpsc::channel(8);
+        let res = client
+            .complete_with_fallback(
+                &providers,
+                &secrets,
+                &ProviderEndpointConfig::default(),
+                ModelRoute::Fast,
+                &[ChatMessage::user("hi")],
+                64,
+                Language::En,
+                &tx,
+                &CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.content, "Custom OK");
+        assert_eq!(res.provider, "custom");
+
+        let reqs = recorded.lock().unwrap();
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(
+            reqs[0].headers.get("authorization").map(String::as_str),
+            Some("Bearer sk-custom-token-42")
+        );
+        assert!(!reqs[0].headers.contains_key("http-referer"));
+    })
+    .await
+    .expect("custom endpoint test timed out");
 }

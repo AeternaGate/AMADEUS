@@ -123,12 +123,27 @@ fn contract_home_resolution_profile_and_secrets_acl() {
     assert!(eco.max_response_tokens < bal.max_response_tokens);
     assert!(bal.max_response_tokens < deep.max_response_tokens);
 
-    let cfg = AmadeusConfig::new_default(Language::Ru, "Amadeus");
+    let mut cfg = AmadeusConfig::new_default(Language::Ru, "Amadeus");
+    cfg.providers.active_profile = "custom".to_string();
+    cfg.providers.custom_endpoint = "https://llm.local.test/v1".to_string();
     assert_eq!(cfg.schema_version, CURRENT_SCHEMA_VERSION);
     assert!(cfg.assistant_id.starts_with("amd_"));
     cfg.save(&paths.amadeus_toml()).expect("save amadeus.toml");
     let loaded_cfg = AmadeusConfig::load(&paths.amadeus_toml()).expect("load amadeus.toml");
     assert_eq!(loaded_cfg, cfg);
+
+    // Backwards-compatible TOML deserialization without custom_endpoint field
+    let legacy_raw = fs::read_to_string(paths.amadeus_toml())
+        .expect("read amadeus.toml")
+        .lines()
+        .filter(|line| !line.starts_with("custom_endpoint ="))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let legacy_path = paths.config_dir().join("legacy_check.toml");
+    fs::write(&legacy_path, legacy_raw).expect("write legacy_check.toml");
+    let legacy_cfg = AmadeusConfig::load(&legacy_path).expect("load legacy amadeus.toml");
+    assert_eq!(legacy_cfg.providers.custom_endpoint, "");
+    let _ = fs::remove_file(&legacy_path);
 
     // SecretsConfig atomic write + restricted ACL / 0o600 verification
     let secrets = SecretsConfig {

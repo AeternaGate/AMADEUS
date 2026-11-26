@@ -15,6 +15,10 @@ pub enum TextKey {
     WizardSelectLanguage,
     WizardSelectHome,
     WizardEnterName,
+    WizardSelectProvider,
+    WizardEnterCustomEndpoint,
+    WizardEnterLocalEndpoint,
+    WizardEnterLocalModel,
     WizardEnterApiKey,
     WizardSelectPalette,
     WizardSelectPreset,
@@ -48,6 +52,34 @@ pub fn tr(lang: Language, key: TextKey) -> &'static str {
 
         (Language::Ru, TextKey::WizardEnterName) => "Имя ассистента",
         (Language::En, TextKey::WizardEnterName) => "Assistant name",
+
+        (Language::Ru, TextKey::WizardSelectProvider) => {
+            "Профиль провайдера [openrouter_free/openrouter/custom/local, по умолчанию: openrouter_free]"
+        }
+        (Language::En, TextKey::WizardSelectProvider) => {
+            "Provider profile [openrouter_free/openrouter/custom/local, default: openrouter_free]"
+        }
+
+        (Language::Ru, TextKey::WizardEnterCustomEndpoint) => {
+            "URL OpenAI-совместимого custom endpoint (например, https://api.example.com/v1)"
+        }
+        (Language::En, TextKey::WizardEnterCustomEndpoint) => {
+            "OpenAI-compatible custom endpoint URL (e.g. https://api.example.com/v1)"
+        }
+
+        (Language::Ru, TextKey::WizardEnterLocalEndpoint) => {
+            "URL локального endpoint (Ollama / LM Studio)"
+        }
+        (Language::En, TextKey::WizardEnterLocalEndpoint) => {
+            "Local endpoint URL (Ollama / LM Studio)"
+        }
+
+        (Language::Ru, TextKey::WizardEnterLocalModel) => {
+            "Имя локальной модели (Enter для автоопределения)"
+        }
+        (Language::En, TextKey::WizardEnterLocalModel) => {
+            "Local model name (Enter for auto-detect)"
+        }
 
         (Language::Ru, TextKey::WizardEnterApiKey) => "Введите API-ключ (будет скрыт)",
         (Language::En, TextKey::WizardEnterApiKey) => "Enter API key (hidden input)",

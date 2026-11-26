@@ -367,8 +367,8 @@ fn render_footer(frame: &mut Frame, area: Rect, app: &AppState, colors: PaletteC
 }
 
 fn render_settings_modal(frame: &mut Frame, area: Rect, app: &AppState, colors: PaletteColors) {
-    let width = area.width.min(64);
-    let height = area.height.min(13);
+    let width = area.width.min(72);
+    let height = area.height.min(16);
     let popup = Rect {
         x: area.x + (area.width.saturating_sub(width)) / 2,
         y: area.y + (area.height.saturating_sub(height)) / 2,
@@ -383,8 +383,13 @@ fn render_settings_modal(frame: &mut Frame, area: Rect, app: &AppState, colors: 
         format!("Palette: {:?}", s.palette),
         format!("Limits Preset: {:?}", s.preset),
         format!("Collapse Tech Blocks: {}", s.collapse_tech_blocks),
+        format!("Provider Profile: {}", s.active_profile),
         format!("Assistant Name: {}", s.assistant_name),
-        format!("Active Model: {}", s.active_model),
+        format!("Fast Model: {}", s.fast_model),
+        format!("Strong Model: {}", s.strong_model),
+        format!("Custom Endpoint: {}", s.custom_endpoint),
+        format!("Local Endpoint: {}", s.local_endpoint),
+        format!("Local Model: {}", s.local_model),
     ];
     let mut lines: Vec<Line> = fields
         .iter()

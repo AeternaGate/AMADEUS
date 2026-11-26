@@ -378,7 +378,8 @@ fn handle_settings_key(
             None
         }
         KeyCode::Down => {
-            app.settings.selected_field = (app.settings.selected_field + 1).min(5);
+            app.settings.selected_field = (app.settings.selected_field + 1)
+                .min(amadeus_tui::app::SettingsModalState::MAX_FIELD_INDEX);
             None
         }
         KeyCode::Left => {
@@ -391,11 +392,23 @@ fn handle_settings_key(
         }
         KeyCode::Backspace => {
             match app.settings.selected_field {
-                4 => {
+                5 => {
                     app.settings.assistant_name.pop();
                 }
-                5 => {
-                    app.settings.active_model.pop();
+                6 => {
+                    app.settings.fast_model.pop();
+                }
+                7 => {
+                    app.settings.strong_model.pop();
+                }
+                8 => {
+                    app.settings.custom_endpoint.pop();
+                }
+                9 => {
+                    app.settings.local_endpoint.pop();
+                }
+                10 => {
+                    app.settings.local_model.pop();
                 }
                 _ => {}
             }
@@ -403,15 +416,26 @@ fn handle_settings_key(
         }
         KeyCode::Char(c) => {
             match app.settings.selected_field {
-                4 => app.settings.assistant_name.push(c),
-                5 => app.settings.active_model.push(c),
+                5 => app.settings.assistant_name.push(c),
+                6 => app.settings.fast_model.push(c),
+                7 => app.settings.strong_model.push(c),
+                8 => app.settings.custom_endpoint.push(c),
+                9 => app.settings.local_endpoint.push(c),
+                10 => app.settings.local_model.push(c),
                 _ => {}
             }
             None
         }
         KeyCode::Enter => {
             app.settings.apply_to_config(&mut app.config);
-            app.active_model = app.config.providers.roles.fast.clone();
+            app.active_provider = app.config.providers.active_profile.clone();
+            app.active_model = if app.active_provider == "local"
+                && !app.config.providers.local_model.trim().is_empty()
+            {
+                app.config.providers.local_model.clone()
+            } else {
+                app.config.providers.roles.fast.clone()
+            };
             if let Err(err) = app.config.save(&paths.amadeus_toml()) {
                 app.notice = Some(format!("save failed: {err}"));
                 app.settings.open = false;

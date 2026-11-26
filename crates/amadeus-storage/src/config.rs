@@ -54,6 +54,8 @@ impl Default for ProviderRolesConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProvidersConfig {
     pub active_profile: String,
+    #[serde(default)]
+    pub custom_endpoint: String,
     pub offline_fallback_local: bool,
     pub local_endpoint: String,
     pub local_model: String,
@@ -64,6 +66,7 @@ impl Default for ProvidersConfig {
     fn default() -> Self {
         Self {
             active_profile: "openrouter_free".to_string(),
+            custom_endpoint: String::new(),
             offline_fallback_local: true,
             local_endpoint: "http://127.0.0.1:11434/v1".to_string(),
             local_model: String::new(),

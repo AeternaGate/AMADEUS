@@ -36,6 +36,7 @@ pub struct DoctorReport {
     pub daemon_running: bool,
     pub daemon_detail: String,
     pub openrouter_reachable: Option<bool>,
+    pub custom_endpoint_reachable: Option<bool>,
     pub local_reachable: Option<bool>,
 }
 
@@ -60,6 +61,7 @@ impl DoctorReport {
              - memory/ & logs/     : [{}] {}\n\
              - daemon (IPC ping)   : [{}] {}\n\
              - OpenRouter API      : [{}]\n\
+             - Custom endpoint     : [{}]\n\
              - Local endpoint      : [{}]",
             self.home.display(),
             mark(self.config_ok),
@@ -71,6 +73,7 @@ impl DoctorReport {
             if self.daemon_running { ok } else { "DOWN" },
             self.daemon_detail,
             opt_mark(self.openrouter_reachable),
+            opt_mark(self.custom_endpoint_reachable),
             opt_mark(self.local_reachable),
         )
     }
@@ -95,58 +98,80 @@ pub async fn run_doctor(options: DoctorOptions) -> DoctorReport {
         Err(err) => (false, err.to_string(), None),
     };
 
-    let (secrets_perms_ok, secrets_detail, openrouter_key) = if paths.secrets_toml().exists() {
-        let perms = verify_restricted_permissions(&paths.secrets_toml());
-        let parsed = SecretsConfig::load(&paths.secrets_toml());
-        match (perms, parsed) {
-            (Ok(()), Ok(sec)) => (
-                true,
-                "restricted permissions verified".to_owned(),
-                Some(sec.keys.openrouter),
-            ),
-            (Err(err), _) => (false, format!("permission check failed: {err}"), None),
-            (_, Err(err)) => (false, format!("parse failed: {err}"), None),
-        }
-    } else {
-        (false, "secrets.toml missing".to_owned(), None)
-    };
+    let (secrets_perms_ok, secrets_detail, openrouter_key, custom_key) =
+        if paths.secrets_toml().exists() {
+            let perms = verify_restricted_permissions(&paths.secrets_toml());
+            let parsed = SecretsConfig::load(&paths.secrets_toml());
+            match (perms, parsed) {
+                (Ok(()), Ok(sec)) => (
+                    true,
+                    "restricted permissions verified".to_owned(),
+                    Some(sec.keys.openrouter),
+                    Some(sec.keys.custom_api),
+                ),
+                (Err(err), _) => (false, format!("permission check failed: {err}"), None, None),
+                (_, Err(err)) => (false, format!("parse failed: {err}"), None, None),
+            }
+        } else {
+            (false, "secrets.toml missing".to_owned(), None, None)
+        };
 
     let (writable_ok, writable_detail) = check_rw_dirs(&paths);
 
     let (daemon_running, daemon_detail) = check_daemon_ping(&paths).await;
 
-    let (openrouter_reachable, local_reachable) = if options.check_remote_providers {
-        if let Ok(client) = OpenAiCompatibleClient::new() {
-            let or_ok = client
-                .fetch_models(
-                    DEFAULT_OPENROUTER_ENDPOINT,
-                    openrouter_key.as_deref().filter(|k| !k.is_empty()),
-                    true,
-                    DEFAULT_MODELS_TIMEOUT,
-                )
-                .await
-                .is_ok();
-            let local_ep = loaded_cfg
-                .as_ref()
-                .map(|c| c.providers.local_endpoint.as_str())
-                .unwrap_or("http://127.0.0.1:11434/v1");
-            let loc_ok = if local_ep.trim().is_empty() {
-                None
+    let (openrouter_reachable, custom_endpoint_reachable, local_reachable) =
+        if options.check_remote_providers {
+            if let Ok(client) = OpenAiCompatibleClient::new() {
+                let or_ok = client
+                    .fetch_models(
+                        DEFAULT_OPENROUTER_ENDPOINT,
+                        openrouter_key.as_deref().filter(|k| !k.is_empty()),
+                        true,
+                        DEFAULT_MODELS_TIMEOUT,
+                    )
+                    .await
+                    .is_ok();
+                let custom_ep = loaded_cfg
+                    .as_ref()
+                    .map(|c| c.providers.custom_endpoint.trim())
+                    .unwrap_or("");
+                let custom_ok = if custom_ep.is_empty() {
+                    None
+                } else {
+                    Some(
+                        client
+                            .fetch_models(
+                                custom_ep,
+                                custom_key.as_deref().filter(|k| !k.is_empty()),
+                                false,
+                                DEFAULT_MODELS_TIMEOUT,
+                            )
+                            .await
+                            .is_ok(),
+                    )
+                };
+                let local_ep = loaded_cfg
+                    .as_ref()
+                    .map(|c| c.providers.local_endpoint.as_str())
+                    .unwrap_or("http://127.0.0.1:11434/v1");
+                let loc_ok = if local_ep.trim().is_empty() {
+                    None
+                } else {
+                    Some(
+                        client
+                            .probe_local_models(local_ep, DEFAULT_LOCAL_PROBE_TIMEOUT)
+                            .await
+                            .is_ok(),
+                    )
+                };
+                (Some(or_ok), custom_ok, loc_ok)
             } else {
-                Some(
-                    client
-                        .probe_local_models(local_ep, DEFAULT_LOCAL_PROBE_TIMEOUT)
-                        .await
-                        .is_ok(),
-                )
-            };
-            (Some(or_ok), loc_ok)
+                (Some(false), Some(false), Some(false))
+            }
         } else {
-            (Some(false), Some(false))
-        }
-    } else {
-        (None, None)
-    };
+            (None, None, None)
+        };
 
     DoctorReport {
         language,
@@ -160,6 +185,7 @@ pub async fn run_doctor(options: DoctorOptions) -> DoctorReport {
         daemon_running,
         daemon_detail,
         openrouter_reachable,
+        custom_endpoint_reachable,
         local_reachable,
     }
 }

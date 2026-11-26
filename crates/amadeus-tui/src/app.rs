@@ -36,11 +36,18 @@ pub struct SettingsModalState {
     pub palette: TuiPalette,
     pub preset: LimitsPreset,
     pub collapse_tech_blocks: bool,
+    pub active_profile: String,
     pub assistant_name: String,
-    pub active_model: String,
+    pub fast_model: String,
+    pub strong_model: String,
+    pub custom_endpoint: String,
+    pub local_endpoint: String,
+    pub local_model: String,
 }
 
 impl SettingsModalState {
+    pub const MAX_FIELD_INDEX: usize = 10;
+
     pub fn from_config(cfg: &AmadeusConfig) -> Self {
         Self {
             open: false,
@@ -49,8 +56,13 @@ impl SettingsModalState {
             palette: cfg.tui.palette,
             preset: cfg.limits.preset,
             collapse_tech_blocks: cfg.tui.collapse_tech_blocks,
+            active_profile: cfg.providers.active_profile.clone(),
             assistant_name: cfg.assistant_name.clone(),
-            active_model: cfg.providers.roles.fast.clone(),
+            fast_model: cfg.providers.roles.fast.clone(),
+            strong_model: cfg.providers.roles.strong.clone(),
+            custom_endpoint: cfg.providers.custom_endpoint.clone(),
+            local_endpoint: cfg.providers.local_endpoint.clone(),
+            local_model: cfg.providers.local_model.clone(),
         }
     }
 
@@ -58,15 +70,22 @@ impl SettingsModalState {
         cfg.language = self.language;
         cfg.tui.palette = self.palette;
         cfg.tui.collapse_tech_blocks = self.collapse_tech_blocks;
+        cfg.providers.active_profile = self.active_profile.clone();
         cfg.limits = LimitsConfig::for_preset(self.preset);
         if !self.assistant_name.trim().is_empty() {
             cfg.assistant_name = self.assistant_name.trim().to_owned();
         }
-        if !self.active_model.trim().is_empty() {
-            let model = self.active_model.trim().to_owned();
-            cfg.providers.roles.fast = model.clone();
-            cfg.providers.roles.strong = model;
+        if !self.fast_model.trim().is_empty() {
+            cfg.providers.roles.fast = self.fast_model.trim().to_owned();
         }
+        if !self.strong_model.trim().is_empty() {
+            cfg.providers.roles.strong = self.strong_model.trim().to_owned();
+        }
+        cfg.providers.custom_endpoint = self.custom_endpoint.trim().to_owned();
+        if !self.local_endpoint.trim().is_empty() {
+            cfg.providers.local_endpoint = self.local_endpoint.trim().to_owned();
+        }
+        cfg.providers.local_model = self.local_model.trim().to_owned();
     }
 
     pub fn cycle_selected(&mut self, forward: bool) {
@@ -108,6 +127,19 @@ impl SettingsModalState {
             }
             3 => {
                 self.collapse_tech_blocks = !self.collapse_tech_blocks;
+            }
+            4 => {
+                let order = ["openrouter_free", "openrouter", "custom", "local"];
+                let idx = order
+                    .iter()
+                    .position(|&p| p == self.active_profile.as_str())
+                    .unwrap_or(0);
+                let next = if forward {
+                    (idx + 1) % order.len()
+                } else {
+                    (idx + order.len() - 1) % order.len()
+                };
+                self.active_profile = order[next].to_owned();
             }
             _ => {}
         }

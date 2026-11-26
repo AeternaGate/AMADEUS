@@ -1,0 +1,17 @@
+# Configuration for cargo-dist (Stage 1: Windows x64 & Linux x86_64)
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+cargo-dist-version = "0.30.0"
+ci = "github"
+installers = ["shell", "powershell"]
+targets = [
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+]
+unix-archive = ".tar.gz"
+windows-archive = ".zip"
+install-path = "CARGO_HOME"
+install-updater = false

@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/amadeus-ipc",
+    "crates/amadeus-storage",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+subtle = "2.6.1"
+rand = "0.10.4"
+chrono = { version = "0.4.45", features = ["serde"] }
+toml = "1.2.3"
+uuid = { version = "1.29.3", features = ["v4"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["fmt", "env-filter"] }
+directories = "6.0.0"
+fs2 = "0.4.3"
+thiserror = "2.0.21"
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+] }
+libc = "0.2"
+tempfile = "3.27.0"

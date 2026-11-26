@@ -18,5 +18,6 @@ daemon.start.lock
 
 # Logs, atomic write temp files, and OS metadata
 *.log
+*.log.*
 *.tmp.*
 .DS_Store
